@@ -1,0 +1,17 @@
+{
+  "name": "vibe-rd",
+  "version": "0.1.0",
+  "description": "LLM-driven Dollars-style single-room chat page, Vibe-os aesthetic",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.1",
+    "postject": "^1.0.0-alpha.6"
+  }
+}

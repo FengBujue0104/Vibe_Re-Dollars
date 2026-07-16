@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vibe RD ▸ dollars::stream</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- scanline 叠加层 -->
+  <div class="scanlines" aria-hidden="true"></div>
+  <div class="vignette" aria-hidden="true"></div>
+
+  <!-- 顶栏 -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <span class="status-dot" id="statusDot"></span>
+      <h1 class="title">Vibe RD</h1>
+      <span class="subtitle">dollars::stream</span>
+    </div>
+    <div class="topbar-right">
+      <span class="online"><span id="onlineCount">--</span> online</span>
+      <div class="topbar-center">
+        <span class="topic-label">话题</span>
+        <span id="topicDisplay" class="topic-display" title="点击手动换话题">这季新番哪部最值得追</span>
+      </div>
+      <button id="toggleBtn" class="toggle">▶ 启动</button>
+    </div>
+  </header>
+
+  <!-- 系统输出条 -->
+  <div class="sysline"><span id="syslineText">[STREAM_OK] connecting...</span></div>
+
+  <!-- 消息流 -->
+  <main class="feed" id="feed"></main>
+
+  <!-- 打字指示 -->
+  <div class="typing" id="typing" hidden></div>
+
+  <!-- 底栏:用户主动参与对话框 -->
+  <footer class="composer">
+    <form class="composer-inner" id="composerForm">
+      <span class="prompt">&gt;</span>
+      <input id="msgInput" type="text" placeholder="输入消息参与对话,LLM 们会接你的话..." maxlength="200" autocomplete="off">
+      <button type="submit" id="sendBtn" title="发送">⮕</button>
+    </form>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

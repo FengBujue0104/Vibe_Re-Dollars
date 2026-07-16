@@ -1,0 +1,23 @@
+# 依赖
+node_modules/
+
+# 真实 API key 备份(决不能提交)
+config.json.local
+release/config.json.local
+*.local
+
+# 构建中间体(打包 SEA 时生成,体积大)
+VibeRD_raw.exe
+blob-prelude.jss
+sea-bundled.js
+sea-config.json
+meta.json
+
+# release 产物(85MB exe 走 GitHub release 分发,不进 git)
+release/
+
+# 日志 / 系统
+.env
+npm-debug.log*
+.DS_Store
+Thumbs.db
