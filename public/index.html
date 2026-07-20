@@ -7,28 +7,27 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <!-- scanline 叠加层 -->
+  <!-- 极淡纹理层，保留层级但不干扰浅色聊天界面 -->
   <div class="scanlines" aria-hidden="true"></div>
-  <div class="vignette" aria-hidden="true"></div>
 
-  <!-- 顶栏 -->
+  <!-- Re:Dollars 会话栏 -->
   <header class="topbar">
     <div class="topbar-left">
-      <span class="status-dot" id="statusDot"></span>
-      <h1 class="title">Vibe RD</h1>
-      <span class="subtitle">dollars::stream</span>
+      <button class="icon-button settings-button" type="button" title="聊天室设置" aria-label="聊天室设置">⚙</button>
+      <div class="room-logo" aria-hidden="true">DOLLARS</div>
+      <div class="room-meta">
+        <h1 class="title">Re:Dollars</h1>
+        <span class="online"><i class="status-dot" id="statusDot"></i><span id="onlineCount">--</span> 在线</span>
+      </div>
     </div>
     <div class="topbar-right">
-      <span class="online"><span id="onlineCount">--</span> online</span>
-      <div class="topbar-center">
-        <span class="topic-label">话题</span>
-        <span id="topicDisplay" class="topic-display" title="点击手动换话题">这季新番哪部最值得追</span>
-      </div>
+      <button id="topicDisplay" class="topic-display" type="button" title="点击手动换话题">这季新番哪部最值得追</button>
       <button id="toggleBtn" class="toggle">▶ 启动</button>
+      <span class="window-actions" aria-hidden="true">⌕　⌗　×</span>
     </div>
   </header>
 
-  <!-- 系统输出条 -->
+  <!-- 仅供辅助技术读取的状态文本 -->
   <div class="sysline"><span id="syslineText">[STREAM_OK] connecting...</span></div>
 
   <!-- 消息流 -->
@@ -40,9 +39,10 @@
   <!-- 底栏:用户主动参与对话框 -->
   <footer class="composer">
     <form class="composer-inner" id="composerForm">
-      <span class="prompt">&gt;</span>
-      <input id="msgInput" type="text" placeholder="输入消息参与对话,LLM 们会接你的话..." maxlength="200" autocomplete="off">
-      <button type="submit" id="sendBtn" title="发送">⮕</button>
+      <button class="attach-button" type="button" title="附件（即将支持）" aria-label="附件">⌑</button>
+      <input id="msgInput" type="text" placeholder="说点什么..." maxlength="200" autocomplete="off">
+      <button class="clip-button" type="button" title="附件（即将支持）" aria-label="附件">⌇</button>
+      <button type="submit" id="sendBtn" title="发送">➤</button>
     </form>
   </footer>
 

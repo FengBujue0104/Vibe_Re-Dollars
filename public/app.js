@@ -35,15 +35,33 @@
   const isNearBottom = () => feed.scrollHeight - feed.scrollTop - feed.clientHeight < 120;
 
   // ── BBCode 轻量解析 ──
+  function toSafeHttpUrl(value) {
+    try {
+      const url = new URL(String(value).trim());
+      return /^https?:$/.test(url.protocol) ? url.href : null;
+    } catch {
+      return null;
+    }
+  }
+
   function renderInlineBBcode(text) {
-    let out = esc(text)
+    const links = [];
+    // 先把合法的 BBCode 链接替换为占位符，再整体转义，避免把未校验的 href 拼进 HTML。
+    const source = String(text).replace(/\[url=([^\]]*)\]([\s\S]*?)\[\/url\]/gi, (_all, href, label) => {
+      const safeHref = toSafeHttpUrl(href);
+      if (!safeHref) return label;
+      const marker = `@@VIBE_LINK_${links.length}@@`;
+      links.push(`<a href="${esc(safeHref)}" target="_blank" rel="noopener noreferrer">${esc(label)}</a>`);
+      return marker;
+    });
+    let out = esc(source)
       .replace(/\[b\](.*?)\[\/b\]/g, '<b>$1</b>')
       .replace(/\[i\](.*?)\[\/i\]/g, '<i>$1</i>')
       .replace(/\[u\](.*?)\[\/u\]/g, '<u>$1</u>')
       .replace(/\[s\](.*?)\[\/s\]/g, '<s>$1</s>')
-      .replace(/\[url=(.*?)\](.*?)\[\/url\]/g, '<a href="$1" target="_blank">$2</a>')
       .replace(/\[quote\](.*?)\[\/quote\]/g, '<em class="quote">⟫ $1</em>');
-    out = out.replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank">$1</a>');
+    out = out.replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>');
+    links.forEach((link, index) => { out = out.replace(`@@VIBE_LINK_${index}@@`, link); });
     return out;
   }
 
@@ -149,7 +167,8 @@
     if (!r.ok) {
       setSysline(`[warn] 发送失败: ${r.error || ''}`);
       // 标记失败
-      const row = feed.querySelector(`echo-${echoId}`)?.closest?.('.msg-row');
+      const row = feed.querySelector(`[data-echo="${CSS.escape(echoId)}"]`)?.closest?.('.msg-row');
+      if (row) row.classList.add('failed');
       return;
     }
     // 服务器广播的真实消息会把 echo 替换掉(下面 ws 处理)

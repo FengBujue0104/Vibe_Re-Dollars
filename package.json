@@ -1,6 +1,6 @@
 {
   "name": "vibe-rd",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "LLM-driven Dollars-style single-room chat page, Vibe-os aesthetic",
   "main": "server.js",
   "scripts": {

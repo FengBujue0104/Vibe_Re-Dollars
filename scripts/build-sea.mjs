@@ -10,8 +10,7 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const release = path.join(root, 'release');
 const bin = path.join(release, 'VibeRD.exe');
-const nm = path.join(root, 'node_modules', '.bin');
-const binPath = (name) => { const p = path.join(nm, name + (process.platform === 'win32' ? '.cmd' : '')); return p; };
+const postjectCli = path.join(root, 'node_modules', 'postject', 'dist', 'cli.js');
 
 fs.mkdirSync(release, { recursive: true });
 
@@ -50,8 +49,8 @@ console.log('[3/4] 复制 node.exe 并注入 blob...');
 const nodeExe = process.execPath;
 const rawExe = path.join(root, 'VibeRD_raw.exe');
 fs.copyFileSync(nodeExe, rawExe);
-const r = spawnSync(binPath('postject'), [rawExe, 'NODE_SEA_BLOB', path.join(root, 'blob-prelude.jss'),
-  '--sentinel-fuse', 'NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2'], { stdio: 'inherit', shell: true });
+const r = spawnSync(process.execPath, [postjectCli, rawExe, 'NODE_SEA_BLOB', path.join(root, 'blob-prelude.jss'),
+  '--sentinel-fuse', 'NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2'], { stdio: 'inherit' });
 if (r.status !== 0) { console.error('postject failed'); process.exit(1); }
 
 console.log('[4/4] 拷贝 release 资源(config.json / roster.json)...');
