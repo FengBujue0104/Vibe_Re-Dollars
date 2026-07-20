@@ -13,6 +13,7 @@ const cfgPath = path.join(tempDir, 'config.json');
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
 let llmCalls = 0;
+let regularGenerationCalls = 0;
 const llmRequests = [];
 const fakeLLM = http.createServer((req, res) => {
   let body = '';
@@ -28,11 +29,18 @@ const fakeLLM = http.createServer((req, res) => {
     }
     if (body.includes('刚说了')) {
       res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ choices: [{ message: { content: '@你 收到，这个观点有意思 (bgm67)' } }] }));
+      res.end(JSON.stringify({ choices: [{ message: { content: `@你 收到，这个观点有意思 ${llmCalls} (bgm67)` } }] }));
       return;
     }
+    if (body.includes('上一条候选与最近聊天重复')) {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ choices: [{ message: { content: `换个角度的全新发言第 ${llmCalls} 条` } }] }));
+      return;
+    }
+    regularGenerationCalls++;
     res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ choices: [{ message: { content: `AI 发言第 ${llmCalls} 条 (bgm67)` } }] }));
+    const content = regularGenerationCalls <= 2 ? '固定重复的测试发言' : `AI 发言第 ${llmCalls} 条 (bgm67)`;
+    res.end(JSON.stringify({ choices: [{ message: { content } }] }));
   });
 });
 
@@ -121,6 +129,8 @@ try {
   const voiceAnchored = llmRequests.some(r => r.messages?.[0]?.content?.includes('【本角色口吻样例】'));
   const topicFirst = llmRequests.some(r => r.messages?.[0]?.content?.includes('【任务优先级】')
     && r.messages?.[1]?.content?.includes('【本轮任务】'));
+  const aiTexts = frames.filter(f => f.type === 'new_message' && !f.payload.self).map(f => f.payload.text);
+  const noDuplicateAiTexts = new Set(aiTexts).size === aiTexts.length;
   const ok = toggle.running === true
     && llmCalls >= 5
     && (byType.new_message || 0) >= 5
@@ -136,7 +146,8 @@ try {
     && qwenThinkingDisabled
     && identityAnchored
     && voiceAnchored
-    && topicFirst;
+    && topicFirst
+    && noDuplicateAiTexts;
 
   console.log('\n=== E2E 结果 ===');
   console.log('LLM 调用次数:', llmCalls);
@@ -147,6 +158,7 @@ try {
   console.log('角色身份锚点已发送:', identityAnchored);
   console.log('角色口吻样例已发送:', voiceAnchored);
   console.log('话题优先指令已发送:', topicFirst);
+  console.log('重复候选已被过滤:', noDuplicateAiTexts);
   console.log('[loop 存活]' + (loopSurvivesTopicChange ? ' ✅' : ' ❌'));
   console.log('手动话题保持:', manualTopicHeld);
   console.log(ok ? '\n✅ PASS' : '\n❌ FAIL');

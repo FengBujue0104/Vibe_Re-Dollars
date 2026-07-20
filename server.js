@@ -259,6 +259,40 @@ function cleanCharacterText(raw, character, { replyTo = null } = {}) {
   return text.slice(0, config.maxChars);
 }
 
+function normalizeForDedup(text) {
+  return String(text || '')
+    .replace(/^@[^\s]+\s*/, '')
+    .toLowerCase()
+    .replace(/[\s\p{P}\p{S}]/gu, '');
+}
+
+function bigrams(text) {
+  const set = new Set();
+  for (let i = 0; i < text.length - 1; i++) set.add(text.slice(i, i + 2));
+  return set;
+}
+
+function isDuplicateCandidate(text) {
+  const candidate = normalizeForDedup(text);
+  if (!candidate) return true;
+  for (const message of state.history.slice(-24)) {
+    if (message.notice || message.self) continue;
+    const previous = normalizeForDedup(message.text);
+    if (!previous) continue;
+    if (candidate === previous) return true;
+    if (candidate.length < 8 || previous.length < 8) continue;
+    const lengthRatio = Math.min(candidate.length, previous.length) / Math.max(candidate.length, previous.length);
+    if (lengthRatio < 0.72) continue;
+    if (candidate.includes(previous) || previous.includes(candidate)) return true;
+    const a = bigrams(candidate);
+    const b = bigrams(previous);
+    let shared = 0;
+    for (const gram of a) if (b.has(gram)) shared++;
+    if (shared / Math.max(1, a.size + b.size - shared) >= 0.82) return true;
+  }
+  return false;
+}
+
 // 带超时的 fetch:LLM 接口无默认超时,挂起会阻塞整个 loop scheduler
 // 超时优先级:显式参数 > config.llmTimeoutMs > 默认 30000ms
 function fetchLLM(url, opts, timeoutMs) {
@@ -289,6 +323,32 @@ async function fetchLLMRetry(url, opts, label = 'llm') {
       await sleep(1000 * (attempt + 1)); // 1s → 2s
     }
   }
+}
+
+async function requestCharacterText(character, messages, label, { replyTo = null } = {}) {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const body = chatRequestBody(messages);
+    const res = await fetchLLMRetry(API_URL, { method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${API_KEY}` },
+      body: JSON.stringify(body),
+    }, label);
+    if (!res.ok) {
+      const errorText = await res.text().catch(() => '');
+      throw new Error(`LLM HTTP ${res.status}: ${errorText.slice(0, 200)}`);
+    }
+    const data = await res.json();
+    const text = cleanCharacterText(data?.choices?.[0]?.message?.content, character, { replyTo });
+    if (text && !isDuplicateCandidate(text)) return text;
+    if (attempt === 0) {
+      messages = [...messages, {
+        role: 'user',
+        content: '上一条候选与最近聊天重复或过于相似。请换一个具体信息点、开头和句式，只输出一条全新的聊天正文。',
+      }];
+      console.warn(`[${label}] duplicate candidate from ${character.id}; retrying once`);
+    }
+  }
+  console.warn(`[${label}] duplicate candidate persisted; skipped`);
+  return '';
 }
 
 // ─── 状态 ───────────────────────────────────────────────────
@@ -375,13 +435,10 @@ async function genReplyToUser(character, userText, topicAtStart) {
   const selfName = (config.selfIdentity || {}).name || '你';
   const system = characterSystemPrompt(character, { replyTo: selfName, topic: topicAtStart });
   const userPrompt = `【本轮回复目标】\n当前话题是「${topicAtStart}」。先回应用户消息中与该话题相关的具体内容；若用户跑题，也要自然拉回当前话题。\n\n【用户刚发的消息】\n[${selfName}] ${String(userText).replace(/[\r\n]+/g, ' ').slice(0, 200)}\n\n只写 ${character.name} 的回复正文：`;
-  const body = chatRequestBody([{ role: 'system', content: system }, { role: 'user', content: userPrompt }]);
-  const res = await fetchLLMRetry(API_URL, { method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${API_KEY}` },
-    body: JSON.stringify(body) }, 'reply');
-  if (!res.ok) { const e = await res.text().catch(() => ''); throw new Error(`LLM HTTP ${res.status}: ${e.slice(0,200)}`); }
-  const data = await res.json();
-  return cleanCharacterText(data?.choices?.[0]?.message?.content, character, { replyTo: selfName });
+  return requestCharacterText(character, [
+    { role: 'system', content: system },
+    { role: 'user', content: userPrompt },
+  ], 'reply', { replyTo: selfName });
 }
 
 // 用户在 /api/say 发言后,立刻让 2 个空闲角色针对性回复(异步,不阻塞 /api/say)
@@ -455,24 +512,10 @@ async function genMessage(character, topicAtStart) {
     ? `\n【${character.name} 本话题刚说过】\n${ownRecent.map(x => `- ${x}`).join('\n')}\n不要重复这些消息的开头、口头禅或结论；换一个具体细节、立场或接话角度。\n`
     : '';
   const userPrompt = `【本轮任务】\n当前话题：「${topicAtStart}」。你的正文必须先与这个话题，或最近一条与此话题有关的消息建立明确关联；角色人格只用于选择语气和观察角度。\n\n【聊天室记录，仅供参考】\n${recent || '(暂无消息)'}\n【记录结束】${repeatGuard}\n表达提示：${styleSeed}\n现在只写「${character.name}」的一条新消息正文：`;
-  const body = chatRequestBody([
+  return requestCharacterText(character, [
     { role: 'system', content: characterSystemPrompt(character, { topic: topicAtStart }) },
     { role: 'user', content: userPrompt },
-  ]);
-  const res = await fetchLLMRetry(API_URL, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${API_KEY}`,
-    },
-    body: JSON.stringify(body),
-  }, 'gen');
-  if (!res.ok) {
-    const errText = await res.text().catch(() => '');
-    throw new Error(`LLM HTTP ${res.status}: ${errText.slice(0, 200)}`);
-  }
-  const data = await res.json();
-  return cleanCharacterText(data?.choices?.[0]?.message?.content, character);
+  ], 'gen');
 }
 
 // ─── 话题漂移:每隔若干条消息有一定概率让 LLM 改写当前话题 ───
