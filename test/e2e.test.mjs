@@ -119,6 +119,8 @@ try {
   const qwenThinkingDisabled = llmRequests.length > 0 && llmRequests.every(r => r.enable_thinking === false);
   const identityAnchored = llmRequests.some(r => r.messages?.[0]?.content?.includes('【身份锁定】'));
   const voiceAnchored = llmRequests.some(r => r.messages?.[0]?.content?.includes('【本角色口吻样例】'));
+  const topicFirst = llmRequests.some(r => r.messages?.[0]?.content?.includes('【任务优先级】')
+    && r.messages?.[1]?.content?.includes('【本轮任务】'));
   const ok = toggle.running === true
     && llmCalls >= 5
     && (byType.new_message || 0) >= 5
@@ -133,7 +135,8 @@ try {
     && manualTopicHeld
     && qwenThinkingDisabled
     && identityAnchored
-    && voiceAnchored;
+    && voiceAnchored
+    && topicFirst;
 
   console.log('\n=== E2E 结果 ===');
   console.log('LLM 调用次数:', llmCalls);
@@ -143,6 +146,7 @@ try {
   console.log('Qwen 思考模式已关闭:', qwenThinkingDisabled);
   console.log('角色身份锚点已发送:', identityAnchored);
   console.log('角色口吻样例已发送:', voiceAnchored);
+  console.log('话题优先指令已发送:', topicFirst);
   console.log('[loop 存活]' + (loopSurvivesTopicChange ? ' ✅' : ' ❌'));
   console.log('手动话题保持:', manualTopicHeld);
   console.log(ok ? '\n✅ PASS' : '\n❌ FAIL');
