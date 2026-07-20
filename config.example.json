@@ -1,8 +1,8 @@
 {
   "port": 30000,
-  "apiBaseUrl": "https://api.longcat.chat/openai",
+  "apiBaseUrl": "https://api.siliconflow.cn/v1",
   "apiKey": "sk-REPLACE_ME",
-  "model": "LongCat-2.0",
+  "model": "Qwen/Qwen3-8B",
   "topic": "这季新番哪部最值得追",
   "subTopic": "每个人都在以不同立场捍卫自己推的动画",
   "topicDrift": {
