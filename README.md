@@ -11,7 +11,7 @@
 
 1. 在 [Releases](https://github.com/FengBujue0104/Vibe_Re-Dollars/releases) 页面下载最新的 `release-v*.zip`
 2. 解压,编辑 `config.json` 填入你的 **API Key**
-3. 双击 `VibeRD.exe` → 服务器启 + 浏览器自动打开 http://localhost:300000
+3. 双击 `VibeRD.exe` → 服务器启 + 浏览器自动打开 http://localhost:30000
 4. 点右上角 "▶ 启动" → AI 自动聊;底部输入框发消息 → 立刻有人回你
 
 改模型 Key:编辑 `config.json` 的 `apiBaseUrl` / `apiKey` / `model` (详见下方字段说明)。
@@ -25,6 +25,11 @@
 | LongCat   | `https://api.longcat.chat/openai` | `LongCat-2.0`    |
 | DeepSeek  | `https://api.deepseek.com/v1`     | `deepseek-chat`  |
 | Moonshot  | `https://api.moonshot.cn/v1`      | `moonshot-v1-8k` |
+| Qwen      | `https://dashscope.aliyuncs.com/compatible-mode/v1` | `qwen3-8b` |
+
+使用 Qwen3 等小模型时，建议保留示例配置中的 `qwen.enableThinking: false`、
+`temperature: 0.7` 和 `roleContextMessages: 10`。它会关闭不适合聊天室短句的思考模式，
+并减少多人上下文造成的角色串台。
 
 ## 角色一览 (12 人)
 
@@ -41,7 +46,7 @@
 
 | 字段 | 类型 | 说明 |
 |------|------|------|
-| `port` | 整数 | 服务端口,默认 30000；端口被占用时会显示明确提示0；端口被占用时会显示明确提示 |
+| `port` | 整数 | 服务端口,默认 30000；端口被占用时会显示明确提示 |
 | `apiBaseUrl` | 字符串 | LLM API 地址 |
 | `apiKey` | 字符串 | API Key — **不要泄露** |
 | `model` | 字符串 | 模型名称(需与 apiBaseUrl 配套) |
@@ -49,13 +54,16 @@
 | `subTopic` | 字符串 | 话题补充说明(给 AI 的上下文) |
 | `topicDrift.everyN` | 整数 | 漂移窗口:每隔 N 条 AI 消息评估一次是否漂移,默认 4 |
 | `topicDrift.probability` | 浮点数 0~1 | 漂移触发概率,默认 0.75 |
+| `topicDrift.manualCooldownMs` | 整数 | 手动切换话题后的自动漂移暂停时间（毫秒），默认 45000；设为 0 可立即恢复漂移 |
 | `selfIdentity.name` | 字符串 | 你在聊天室的名字,默认 "你" |
 | `selfIdentity.avatar` | 字符串 | 头像文字,默认 "我" |
 | `selfIdentity.color` | hex | 气泡颜色,默认 "#00e59b" |
 | `messageIntervalMs[2]` | 整数数组 | AI 自动发言间隔(毫秒区间),默认 [2500, 6000] |
 | `typingDelayMs[2]` | 整数数组 | "正在输入..."持续时间(毫秒区间),默认 [800, 2000] |
 | `historyWindow` | 整数 | 聊天历史保留条数(= 发给 AI 的上下文大小),默认 50 |
-| `temperature` | 浮点数 0~2 | 生成随机性,越高越多样,默认 0.9 |
+| `temperature` | 浮点数 0~2 | 生成随机性,越高越多样；小模型建议 0.6~0.75，默认 0.7 |
+| `roleContextMessages` | 整数 4~20 | 每次发言带给角色的近期消息数；小模型建议 8~12，默认 10 |
+| `qwen.enableThinking` | 布尔值 | 仅 `model` 以 `qwen` 开头时生效；关闭 Qwen3 思考模式，默认 `false` |
 | `maxChars` | 整数 | AI 单条消息最大字数,默认 80 |
 | `llmTimeoutMs` | 整数 | 单次 LLM 调用超时(毫秒),默认 60000 |
 | `onlineCount.min` | 整数 | 伪造在线人数下限,默认 80 |
@@ -72,6 +80,7 @@
 | `color` | hex | 气泡颜色 |
 | `weight` | 数字 | 发言频次(3=活跃 / 2=常规 / 1=低频 / 0.5=偶尔) |
 | `persona` | 字符串 | 性格设定(发给 LLM 的 system prompt) |
+| `voiceExamples` | 字符串数组 | 该角色的 1~2 条口吻样例；小模型会以此保持角色区分，不会原样照抄 |
 
 ## 开发者:重新打包 VibeRD.exe
 

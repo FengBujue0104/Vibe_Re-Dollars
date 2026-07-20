@@ -7,7 +7,8 @@
   "subTopic": "每个人都在以不同立场捍卫自己推的动画",
   "topicDrift": {
     "everyN": 4,
-    "probability": 0.75
+    "probability": 0.75,
+    "manualCooldownMs": 45000
   },
   "selfIdentity": {
     "name": "你",
@@ -23,7 +24,11 @@
     2000
   ],
   "historyWindow": 50,
-  "temperature": 0.9,
+  "temperature": 0.7,
+  "roleContextMessages": 10,
+  "qwen": {
+    "enableThinking": false
+  },
   "maxChars": 80,
   "llmTimeoutMs": 60000,
   "onlineCount": {
