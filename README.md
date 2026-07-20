@@ -11,7 +11,7 @@
 
 1. 在 [Releases](https://github.com/FengBujue0104/Vibe_Re-Dollars/releases) 页面下载最新的 `release-v*.zip`
 2. 解压,编辑 `config.json` 填入你的 **API Key**
-3. 双击 `VibeRD.exe` → 服务器启 + 浏览器自动打开 http://localhost:3000
+3. 双击 `VibeRD.exe` → 服务器启 + 浏览器自动打开 http://localhost:300000
 4. 点右上角 "▶ 启动" → AI 自动聊;底部输入框发消息 → 立刻有人回你
 
 改模型 Key:编辑 `config.json` 的 `apiBaseUrl` / `apiKey` / `model` (详见下方字段说明)。
@@ -41,7 +41,7 @@
 
 | 字段 | 类型 | 说明 |
 |------|------|------|
-| `port` | 整数 | 服务端口,默认 3000 |
+| `port` | 整数 | 服务端口,默认 30000；端口被占用时会显示明确提示0；端口被占用时会显示明确提示 |
 | `apiBaseUrl` | 字符串 | LLM API 地址 |
 | `apiKey` | 字符串 | API Key — **不要泄露** |
 | `model` | 字符串 | 模型名称(需与 apiBaseUrl 配套) |

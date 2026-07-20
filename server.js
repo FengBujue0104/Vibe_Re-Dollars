@@ -30,7 +30,7 @@ function loadJSON(p) { return JSON.parse(fs.readFileSync(path.join(ROOT, p), 'ut
 const config = loadJSON('config.json');
 const roster = loadJSON('roster.json');
 
-const PORT = process.env.PORT || config.port || 3000;
+const PORT = process.env.PORT || config.port || 30000;
 const API_URL = config.apiBaseUrl.replace(/\/$/, '') + '/chat/completions';
 const API_KEY = process.env.VIBE_API_KEY || config.apiApiKey || config.apiKey || '';
 
@@ -177,6 +177,7 @@ const server = http.createServer(app);
 
 // ─── WebSocket ──────────────────────────────────────────────
 const wss = new WebSocketServer({ server, path: '/ws' });
+wss.once('error', handleStartupError);
 function broadcast(type, payload) {
   const frame = JSON.stringify({ type, payload });
   for (const c of wss.clients) if (c.readyState === 1) c.send(frame); // 1 = OPEN
@@ -552,6 +553,24 @@ setInterval(() => {
 }, 12000);
 
 // ─── 启动 ───────────────────────────────────────────────────
+function handleStartupError(err) {
+  const occupied = err?.code === 'EADDRINUSE';
+  const message = occupied
+    ? `无法启动 Vibe RD：端口 ${PORT} 已被其他程序占用。\n\n请关闭占用该端口的程序，或修改 config.json 中的 port 后重试。`
+    : `无法启动 Vibe RD：${err?.message || '未知错误'}\n\n请检查 config.json 后重试。`;
+  console.error(`[boot] ${message}`);
+  if (process.platform === 'win32' && !process.env.VIBE_NO_DIALOG) {
+    try {
+      const { execFile } = require('child_process');
+      const script = `Add-Type -AssemblyName PresentationFramework; [System.Windows.MessageBox]::Show(${JSON.stringify(message)}, 'Vibe RD') | Out-Null`;
+      execFile('powershell.exe', ['-NoProfile', '-WindowStyle', 'Hidden', '-Command', script], () => process.exit(1));
+      return;
+    } catch {}
+  }
+  process.exit(1);
+}
+
+server.once('error', handleStartupError);
 server.listen(PORT, () => {
   console.log(`\n  Vibe RD  ▸  http://localhost:${PORT}`);
   console.log(`           ▸  ws+http on :${PORT}(ws path=/ws)`);
