@@ -673,9 +673,11 @@ function handleStartupError(err) {
 }
 
 server.once('error', handleStartupError);
-server.listen(PORT, () => {
-  console.log(`\n  Vibe RD  ▸  http://localhost:${PORT}`);
-  console.log(`           ▸  ws+http on :${PORT}(ws path=/ws)`);
+// A bare listen(port) accepts every interface. Loopback unless BIND_HOST is set.
+const BIND_HOST = process.env.BIND_HOST || '127.0.0.1';
+server.listen(PORT, BIND_HOST, () => {
+  console.log(`\n  Vibe RD  ▸  http://${BIND_HOST}:${PORT}`);
+  console.log(`           ▸  ws+http on ${BIND_HOST}:${PORT}(ws path=/ws)`);
   console.log(`           ▸  model: ${config.model}`);
   console.log(`           ▸  topic: ${config.topic}`);
   console.log(`           ▸  api: ${config.apiBaseUrl}`);
